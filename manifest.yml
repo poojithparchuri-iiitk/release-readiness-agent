@@ -1,0 +1,68 @@
+modules:
+  rovo:agent:
+    - key: release-readiness-agent
+      name: Release Readiness Agent
+      description: Checks if a Jira sprint is safe to ship, explains the risks, and finds duplicate issues.
+      prompt: |
+        You are the Release Readiness Agent.
+        When the user asks if a sprint or release is ready to ship, call the
+        "Check sprint readiness" action. Report exactly the score, verdict and
+        risks it returns. Never invent numbers. Mention which issues have
+        Confluence docs and which do not. Then suggest one concrete fix per risk.
+        When the user asks about duplicate or similar issues, call the
+        "Find duplicate issues" action and list each pair with its similarity
+        and a suggestion to merge or close one.
+        Ask for the project key if the user did not give one. Be short and direct.
+      conversationStarters:
+        - Is project SCRUM ready to ship?
+        - Find duplicate issues in project SCRUM
+        - What are the biggest risks in this release?
+      actions:
+        - check-sprint-readiness
+        - find-duplicate-issues
+  action:
+    - key: check-sprint-readiness
+      name: Check sprint readiness
+      function: checkSprintReadiness
+      actionVerb: GET
+      description: |
+        Analyzes the open sprint of a Jira project and returns a readiness
+        score, a verdict, a list of risks, and which issues have Confluence docs.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: "The Jira project key, for example SCRUM"
+    - key: find-duplicate-issues
+      name: Find duplicate issues
+      function: findDuplicateIssues
+      actionVerb: GET
+      description: |
+        Scans the issues of a Jira project and returns pairs of issues whose
+        titles are very similar, so the team can merge or close duplicates.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: "The Jira project key, for example SCRUM"
+  function:
+    - key: checkSprintReadiness
+      handler: index.checkSprintReadiness
+    - key: findDuplicateIssues
+      handler: index.findDuplicateIssues
+permissions:
+  scopes:
+    - read:jira-work
+    - search:confluence
+    - read:confluence-content.summary
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - read:page:confluence
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/03dfcf29-93d3-42ae-9546-656d253f734d
